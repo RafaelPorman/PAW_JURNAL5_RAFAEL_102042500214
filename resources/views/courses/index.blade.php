@@ -37,12 +37,31 @@
                 >
             </div>
             
-            {{-- TODO 6: Tambahkan dropdown filter Semester dan dropdown Urutkan (Sort) di sini --}}
+            <div style="min-width: 180px;">
+                <label for="semester" class="sr-only">Filter semester</label>
+                <select name="semester" id="semester" class="form-control">
+                    <option value="">Semua Semester</option>
+                    @foreach($semesters as $semester)
+                        <option value="{{ $semester }}" @selected(request('semester') === $semester)>
+                            {{ $semester }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+            <div style="min-width: 180px;">
+                <label for="sort" class="sr-only">Urutkan mata kuliah</label>
+                <select name="sort" id="sort" class="form-control">
+                    <option value="nama_asc" @selected(request('sort', 'nama_asc') === 'nama_asc')>Nama A–Z</option>
+                    <option value="nama_desc" @selected(request('sort') === 'nama_desc')>Nama Z–A</option>
+                    <option value="sks_desc" @selected(request('sort') === 'sks_desc')>SKS terbanyak</option>
+                    <option value="sks_asc" @selected(request('sort') === 'sks_asc')>SKS tersedikit</option>
+                </select>
+            </div>
             
             <button type="submit" class="btn btn-secondary">
                 Filter &amp; Cari
             </button>
-            @if(request('search'))
+            @if(request()->hasAny(['search', 'semester', 'sort']))
                 <a href="{{ route('courses.index') }}" class="btn btn-secondary" style="color: var(--slate-500);">
                     Reset
                 </a>

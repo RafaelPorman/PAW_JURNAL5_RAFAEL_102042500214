@@ -412,4 +412,48 @@ class CeLOETest extends TestCase
         $assignment->delete();
         $course->delete();
     }
+
+    public function test_only_assignment_owner_can_grade_or_export_submissions(): void
+    {
+        $dosen = User::where('role', 'dosen')->first();
+        $mahasiswa = User::where('role', 'mahasiswa')->first();
+        $otherDosen = User::create([
+            'name' => 'Dosen Bukan Pengampu',
+            'email' => 'dosen_bukan_pengampu_' . rand(1000, 9999) . '@celoe.test',
+            'password' => Hash::make('password123'),
+            'role' => 'dosen',
+            'nomor_induk' => '9988' . rand(100000, 999999),
+        ]);
+        $course = MataKuliah::create([
+            'kode_mk' => 'OWN' . rand(100000, 999999),
+            'nama_mk' => 'Kelas Uji Kepemilikan Tugas',
+            'sks' => 3,
+            'semester' => 'Ganjil 2099/2100',
+            'dosen_id' => $dosen->id,
+        ]);
+        $assignment = Assignment::create([
+            'course_id' => $course->id,
+            'judul' => 'Tugas Uji Kepemilikan',
+            'deskripsi' => 'Memastikan hanya dosen pengampu yang dapat mengelola penilaian.',
+            'deadline' => now()->addDays(5),
+        ]);
+        $submission = Submission::create([
+            'assignment_id' => $assignment->id,
+            'user_id' => $mahasiswa->id,
+            'jawaban' => 'Jawaban mahasiswa untuk pengujian otorisasi dosen pengampu.',
+            'submitted_at' => now(),
+        ]);
+
+        $this->actingAs($otherDosen)
+            ->patch("/submissions/{$submission->id}/grade", ['nilai' => 85])
+            ->assertForbidden();
+        $this->actingAs($otherDosen)
+            ->get("/assignments/{$assignment->id}/export-csv")
+            ->assertForbidden();
+
+        $submission->delete();
+        $assignment->delete();
+        $course->delete();
+        $otherDosen->delete();
+    }
 }

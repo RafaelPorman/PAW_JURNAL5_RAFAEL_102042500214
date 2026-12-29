@@ -10,7 +10,8 @@
 </div>
 
 @php
-    $gradedSubmissions = $submissions->whereNotNull('nilai');
+    $currentSubmissions = $submissions->only($students->modelKeys());
+    $gradedSubmissions = $currentSubmissions->whereNotNull('nilai');
     $averageScore = $gradedSubmissions->count() > 0 ? round($gradedSubmissions->avg('nilai'), 1) : null;
 @endphp
 
@@ -35,7 +36,9 @@
 
         <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
             
-            {{-- TODO 7b: Tambahkan tombol Export CSV yang mengarah ke route('assignments.export-csv', $assignment) --}}
+            <a href="{{ route('assignments.export-csv', $assignment) }}" class="btn btn-primary btn-sm">
+                Export CSV
+            </a>
 
             <a href="{{ route('assignments.edit', $assignment->id) }}" class="btn btn-secondary btn-sm">
                 Edit Tugas
@@ -50,7 +53,23 @@
 </div>
 
 <!-- Statistik Pengumpulan & Nilai -->
-{{-- TODO 7a: Tampilkan kartu ringkasan Total Mahasiswa, Jumlah Mengumpulkan, dan Rata-rata Nilai --}}
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+    <div class="card"><div class="card-body">
+        <div style="font-size: 0.8rem; color: var(--text-muted);">Total Mahasiswa</div>
+        <div style="font-size: 1.5rem; font-weight: 700;">{{ $students->count() }}</div>
+    </div></div>
+    <div class="card"><div class="card-body">
+        <div style="font-size: 0.8rem; color: var(--text-muted);">Sudah Mengumpulkan</div>
+        <div style="font-size: 1.5rem; font-weight: 700;">{{ $currentSubmissions->count() }}</div>
+    </div></div>
+    <div class="card"><div class="card-body">
+        <div style="font-size: 0.8rem; color: var(--text-muted);">Rata-rata Nilai</div>
+        <div style="font-size: 1.5rem; font-weight: 700;">
+            {{ $averageScore !== null ? number_format($averageScore, 1) : 'Belum ada nilai' }}
+            @if($averageScore !== null)<span style="font-size: 0.9rem; font-weight: 400;">/100</span>@endif
+        </div>
+    </div></div>
+</div>
 
 <!-- Daftar Pengumpulan Mahasiswa -->
 <div class="card">
@@ -129,8 +148,19 @@
                                 </td>
                                 <td>
                                     @if($sub)
-                                        {{-- TODO 7c: Tambahkan form PATCH untuk input nilai (0-100) dan catatan_dosen pada setiap mahasiswa yang sudah mengumpulkan --}}
-                                        <span style="font-size: 0.8rem; color: var(--text-muted);">Form penilaian belum diimplementasikan</span>
+                                        <form action="{{ route('submissions.grade', $sub->id) }}" method="POST" style="display: grid; gap: 0.5rem;">
+                                            @csrf
+                                            @method('PATCH')
+                                            <div>
+                                                <label for="nilai-{{ $sub->id }}" style="display: block; font-size: 0.8rem; margin-bottom: 0.25rem;">Nilai (0–100)</label>
+                                                <input id="nilai-{{ $sub->id }}" type="number" name="nilai" min="0" max="100" step="1" required class="form-control" value="{{ old('nilai', $sub->nilai) }}">
+                                            </div>
+                                            <div>
+                                                <label for="catatan-{{ $sub->id }}" style="display: block; font-size: 0.8rem; margin-bottom: 0.25rem;">Catatan Dosen</label>
+                                                <textarea id="catatan-{{ $sub->id }}" name="catatan_dosen" rows="2" maxlength="1000" class="form-control">{{ old('catatan_dosen', $sub->catatan_dosen) }}</textarea>
+                                            </div>
+                                            <button type="submit" class="btn btn-primary btn-sm">Simpan Penilaian</button>
+                                        </form>
                                     @else
                                         <span style="font-size: 0.8rem; color: var(--text-muted);">&mdash;</span>
                                     @endif
